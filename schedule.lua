@@ -51,8 +51,15 @@ function on.construction()
   local ok, t = pcall(os.date, "*t")
   if ok and type(t)=="table" and t.year and t.year >= 2024 then useOS = true end
  end
- if not useOS then setting = true end
+ if not useOS and not base then setting = true end
  timer.start(0.2)
+end
+function on.activate() timer.start(0.2) end
+function on.save() if base then return {base=base, t0=t0, day=day} end end
+function on.restore(d)
+ if type(d)=="table" and d.t0 and ms() >= d.t0 then
+  base, t0, day, setting = d.base, d.t0, d.day, false
+ end
 end
 
 function on.timer()
@@ -74,10 +81,10 @@ function on.arrowLeft() if setting then sDay = (sDay-2)%5+1 else tabTo(tab-1) en
 
 function on.charIn(ch)
  if setting then
-  if ch:match("%d") then sIn = (sIn..ch):sub(-4) end
+  if ch:match("^%d$") then sIn = (sIn..ch):sub(-6) end
  elseif ch == "s" or ch == "S" then
   setting, sIn = true, ""
- elseif tab == 3 and ch:match("%d") and not tRun then
+ elseif tab == 3 and ch:match("^%d$") and not tRun then
   tIn = (tIn..ch):sub(-4)
   local n = tonumber(tIn)
   tVal = (fl(n/100)*60 + n%100)*1000
@@ -90,9 +97,11 @@ function on.enterKey()
  if setting then
   local n = tonumber(sIn)
   if n then
+   local sc = 0
+   if #sIn > 4 then sc = n%100 n = fl(n/100) end
    local h, m = fl(n/100), n%100
-   if h < 24 and m < 60 then
-    base, t0, day, useOS, setting = h*3600+m*60, ms(), sDay, false, false
+   if h < 24 and m < 60 and sc < 60 then
+    base, t0, day, useOS, setting = h*3600+m*60+sc, ms(), sDay, false, false
    end
   elseif base or useOS then setting = false end
  elseif tab == 3 then
@@ -140,10 +149,10 @@ function on.paint(gc)
  end
 
  if setting then
-  ctr(gc, "Set time (24h, e.g. 1334)", 35, 11, "b")
-  ctr(gc, (sIn == "" and "____" or sIn), 60, 24, "b", 0,90,40)
+  ctr(gc, "Set time HHMM or HHMMSS (24h)", 35, 11, "b")
+  ctr(gc, (sIn == "" and "______" or sIn), 60, 24, "b", 0,90,40)
   ctr(gc, "< "..DN[sDay].." >  (arrows)", 105, 12, "b")
-  ctr(gc, "Enter = OK   S = set time later", 140, 9)
+  ctr(gc, "Press Enter right as the clock hits it", 140, 9)
   return
  end
 
