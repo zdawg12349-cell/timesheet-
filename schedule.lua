@@ -73,9 +73,9 @@ function on.timer()
  W:invalidate()
 end
 
-local function tabTo(i) tab = (i-1)%3+1 W:invalidate() end
-function on.tabKey() if not setting then tabTo(tab+1) end end
-function on.backtabKey() if not setting then tabTo(tab-1) end end
+local function tabTo(i) tab = (i-1)%3+1 setting = false W:invalidate() end
+function on.tabKey() tabTo(tab+1) end
+function on.backtabKey() tabTo(tab-1) end
 function on.arrowRight() if setting then sDay = sDay%5+1 else tabTo(tab+1) end W:invalidate() end
 function on.arrowLeft() if setting then sDay = (sDay-2)%5+1 else tabTo(tab-1) end W:invalidate() end
 
@@ -119,7 +119,11 @@ function on.backspaceKey()
  elseif tab == 3 and not tRun then tVal, tIn, down, done = 0, "", false, false end
  W:invalidate()
 end
-function on.escapeKey() if setting and (base or useOS) then setting = false W:invalidate() end end
+function on.escapeKey() setting = false W:invalidate() end
+on.returnKey = on.enterKey
+function on.mouseDown(x, y)
+ if y < 26 then tabTo(fl(x/(W:width()/3))+1) else on.enterKey() end
+end
 
 local gw
 local function ctr(gc, s, y, sz, st, r, g, b)
@@ -152,11 +156,16 @@ function on.paint(gc)
   ctr(gc, "Set time HHMM or HHMMSS (24h)", 35, 11, "b")
   ctr(gc, (sIn == "" and "______" or sIn), 60, 24, "b", 0,90,40)
   ctr(gc, "< "..DN[sDay].." >  (arrows)", 105, 12, "b")
-  ctr(gc, "Press Enter right as the clock hits it", 140, 9)
+  ctr(gc, "Enter = OK   Tab/Esc = skip", 140, 9)
   return
  end
 
  local s, d = now()
+ if tab < 3 and not s then
+  ctr(gc, "Time not set", 60, 16, "b")
+  ctr(gc, "Press S to set the time", 95, 11)
+  return
+ end
  if tab == 3 then
   local secs = down and math.ceil(tVal/1000) or fl(tVal/1000)
   if done then ctr(gc, "TIME'S UP!", 40, 16, "b", 200,0,0) end
